@@ -148,3 +148,41 @@ def test_plugin_detect_not_found(client):
 def test_plugin_info_not_found(client):
     resp = client.get("/api/plugins/info/nonexistent-plugin/dev1")
     assert resp.status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# Task log (non-consuming)
+# ---------------------------------------------------------------------------
+
+
+def test_task_log_does_not_consume_the_stream(client):
+    from web.core import Task, tasks
+
+    task = Task("log-test")
+    tasks["log-test"] = task
+    try:
+        for i in range(5):
+            task.emit(f"line {i}")
+        first = client.get("/api/task/log-test").get_json()
+        assert first["status"] == "running"
+        assert [x["msg"] for x in first["lines"]] == [
+            f"line {i}" for i in range(5)
+        ]
+        assert task.q.qsize() == 5
+
+        task.done(True)
+        rest = client.get(
+            f"/api/task/log-test?since={first['next']}&wait=20"
+        ).get_json()
+        assert rest["status"] == "done"
+        assert rest["lines"] == [{"level": "done", "msg": "done"}]
+
+        tail = client.get("/api/task/log-test?limit=2").get_json()
+        assert len(tail["lines"]) == 2
+        assert tail["skipped"] == 4
+    finally:
+        del tasks["log-test"]
+
+
+def test_task_log_not_found(client):
+    assert client.get("/api/task/nope").status_code == 404

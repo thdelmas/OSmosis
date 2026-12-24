@@ -242,13 +242,21 @@ class Task:
     def __init__(self, task_id: str):
         self.id = task_id
         self.q: queue.Queue = queue.Queue()
+        # Every line ever emitted. The SSE stream consumes `q`, so readers that
+        # must not steal lines from the web UI use this instead.
+        self.log: list[dict] = []
         self.status = "running"
         self.thread: threading.Thread | None = None
         self._proc: subprocess.Popen | None = None
         self.cancelled = False
 
+    def _put(self, level: str, msg: str):
+        line = {"level": level, "msg": msg}
+        self.log.append(line)
+        self.q.put(json.dumps(line))
+
     def emit(self, msg: str, level: str = "info"):
-        self.q.put(json.dumps({"level": level, "msg": msg}))
+        self._put(level, msg)
 
     def progress(self, step: int, total: int, label: str, detail: str = ""):
         """Emit a structured progress message the frontend can parse.
@@ -261,11 +269,11 @@ class Task:
         if detail:
             msg += f" — {detail}"
         msg += f" ({pct}%)"
-        self.q.put(json.dumps({"level": "info", "msg": msg}))
+        self._put("info", msg)
 
     def done(self, success: bool = True):
         self.status = "done" if success else "error"
-        self.q.put(json.dumps({"level": "done", "msg": self.status}))
+        self._put("done", self.status)
 
     def cancel(self):
         self.cancelled = True

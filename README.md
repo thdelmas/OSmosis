@@ -78,6 +78,25 @@ The web UI detects your device, shows compatible OS options, and guides you thro
 ./osmosis.sh --help     # show help
 ```
 
+### AI agents (MCP)
+
+OSmosis can be driven by an AI agent through a local [MCP](https://modelcontextprotocol.io) server. It needs Python 3.11+.
+
+```bash
+make mcp                      # once: installs the server
+FLASK_DEBUG=0 make serve      # OSmosis must be running
+```
+
+Opening this repository in Claude Code picks the server up from `.mcp.json`. To use it from any folder, run this here:
+
+```bash
+claude mcp add --scope user osmosis -e PYTHONPATH="$PWD" -- "$PWD/.venv/bin/python" -m osmosis_mcp
+```
+
+The agent can detect devices, find and download ROMs, run checks, back up and reboot. Flashing, and cancelling a task, always asks **you** first, in a prompt showing the device, the file and its SHA256. If your client does not support MCP elicitation, those tools do not run. Bootloader unlocking, scooters, routers and boards are not exposed: use the web UI.
+
+`FLASK_DEBUG=0` matters here: by default the app restarts when its source files change, which would kill a flash in progress.
+
 ## Features
 
 - **Auto-detect** connected devices via USB
@@ -120,6 +139,7 @@ sudo apt install -y stlink-tools
 | `osmosis.sh` | CLI wizard |
 | `osmosis-web.sh` | Web UI launcher |
 | `web/` | Flask backend |
+| `osmosis_mcp/` | Local MCP server for AI agents |
 | `frontend/` | Vue 3 frontend |
 | `profiles/` | Device profiles (YAML) |
 | `lethe/` | LETHE privacy OS overlay |

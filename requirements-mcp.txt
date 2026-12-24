@@ -1,0 +1,3 @@
+# Optional: local MCP server (python -m osmosis_mcp). Needs Python 3.11+.
+-r requirements.txt
+mcp>=2.4,<3

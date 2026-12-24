@@ -1,6 +1,5 @@
-"""System routes: status, install-tool, task streaming, browse, logs, companion tools."""
+"""System routes: status, install-tool, browse, logs, companion tools."""
 
-import json
 import os
 import subprocess
 import tarfile
@@ -197,70 +196,6 @@ def _install_ipfs(task: Task):
     )
     time.sleep(3)
     task.emit("IPFS daemon started.", "success")
-
-
-# ---------------------------------------------------------------------------
-# Task streaming
-# ---------------------------------------------------------------------------
-
-
-@bp.route("/api/tasks")
-def api_tasks():
-    """List all known tasks and their status."""
-    from web.core import tasks
-
-    result = []
-    for tid, task in tasks.items():
-        result.append(
-            {
-                "id": tid,
-                "status": task.status,
-            }
-        )
-    return jsonify(result)
-
-
-@bp.route("/api/task/<task_id>/cancel", methods=["POST"])
-def api_task_cancel(task_id):
-    from web.core import tasks
-
-    task = tasks.get(task_id)
-    if not task:
-        return jsonify({"error": "Task not found"}), 404
-    if task.status != "running":
-        return jsonify({"error": "Task not running"}), 400
-    task.cancel()
-    return jsonify({"ok": True})
-
-
-@bp.route("/api/stream/<task_id>")
-def api_stream(task_id):
-    import queue as queue_mod
-
-    from flask import Response, stream_with_context
-
-    from web.core import tasks
-
-    task = tasks.get(task_id)
-    if not task:
-        return jsonify({"error": "Task not found"}), 404
-
-    def generate():
-        while True:
-            try:
-                data = task.q.get(timeout=30)
-                yield f"data: {data}\n\n"
-                parsed = json.loads(data)
-                if parsed.get("level") == "done":
-                    break
-            except queue_mod.Empty:
-                yield "data: {}\n\n"
-
-    return Response(
-        stream_with_context(generate()),
-        mimetype="text/event-stream",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
-    )
 
 
 # ---------------------------------------------------------------------------

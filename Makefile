@@ -1,4 +1,4 @@
-.PHONY: help install dev build serve test lint fmt check qa clean ipfs deploy token
+.PHONY: help install dev build serve mcp test lint fmt check qa clean ipfs deploy token
 
 VENV := .venv
 PYTHON := $(VENV)/bin/python3
@@ -50,6 +50,11 @@ serve: build ipfs ## Build frontend, start IPFS, and start the server
 
 dev: ipfs ## Start Flask backend only (use with: cd frontend && npm run dev)
 	PATH="$$HOME/.local/bin:$$PATH" PYTHONPATH=$(CURDIR) $(PYTHON) web/app.py
+
+mcp: $(VENV)/bin/activate ## Install the optional local MCP server (Python 3.11+)
+	$(PIP) install -q -r requirements-mcp.txt
+	@echo "Start OSmosis with 'make serve', then add this server to your AI client:"
+	@echo "  PYTHONPATH=$(CURDIR) $(CURDIR)/$(PYTHON) -m osmosis_mcp"
 
 test: ## Run test suite
 	PYTHONPATH=$(CURDIR) $(PYTHON) -m pytest tests/ -q --tb=short

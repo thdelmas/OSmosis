@@ -73,6 +73,7 @@ from web.routes import (
     synth,
     system,
     t2,
+    task,
     vacuum,
     workflow,
     workflow_update,
@@ -137,6 +138,7 @@ app.register_blueprint(sdr.bp)
 app.register_blueprint(synth.bp)
 app.register_blueprint(vacuum.bp)
 app.register_blueprint(t2.bp)
+app.register_blueprint(task.bp)
 app.register_blueprint(scooter.bp)
 app.register_blueprint(scooter_ota.bp)
 app.register_blueprint(workflow.bp)

@@ -6,6 +6,14 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Local MCP server** (`make mcp`, `python -m osmosis_mcp`): AI agents can
+  detect devices, find and download ROMs, run pre-flight checks, back up,
+  reboot and flash through the running app. Every flash, and cancelling a
+  task, needs the user's approval in the MCP client.
+- `GET /api/task/<id>` returns a task's status and log without consuming the
+  live stream the web UI reads.
+
 ### Fixed
 - The pre-flight "backup available" check passed on empty backup folders. It
   now needs a backup that holds a partition image.
