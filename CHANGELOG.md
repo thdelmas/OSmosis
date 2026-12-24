@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **License**: OSmosis is now under AGPL-3.0-only. Third-party parts are listed in
+  [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - **Local MCP server** (`make mcp`, `python -m osmosis_mcp`): AI agents can
   detect devices, find and download ROMs, run pre-flight checks, back up,
   reboot and flash through the running app. Every flash, and cancelling a

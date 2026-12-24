@@ -153,6 +153,12 @@ OSmosis is free, open source, and not monetized. If it's useful to you, consider
 - ⭐ Star the repo and share it with someone who'd benefit.
 - 🐛 [Open an issue](https://github.com/thdelmas/OSmosis/issues) or [join the Discord](https://discord.gg/vWqxwvRpJe).
 
+## License
+
+OSmosis is free software under the [GNU Affero General Public License v3.0](LICENSE) (SPDX: `AGPL-3.0-only`). You can read, run, change and redistribute it; anyone who distributes a modified version, or runs one as a service for others, must publish their changes under the same terms. Copyright holder: Théophile Delmas Leguery.
+
+Some parts keep their own terms, including the Linux kernel patches in `patches/` (GPL-2.0-only): see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The operating systems and tools OSmosis downloads or runs have their own licenses.
+
 ## Credits
 
 OSmosis wraps and integrates upstream tools — the real work happens in the communities we depend on. See [CREDITS.md](docs/CREDITS.md) for the full list, including:
