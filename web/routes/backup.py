@@ -333,7 +333,7 @@ def api_restore():
                     task.emit(f"  {filename}: MISSING", "error")
                     task.done(False)
                     return
-                actual_hash = hashlib.sha256(filepath.read_bytes()).hexdigest()
+                actual_hash = sha256_file(filepath)
                 if actual_hash != expected_hash:
                     task.emit(f"  {filename}: CHECKSUM MISMATCH", "error")
                     task.done(False)

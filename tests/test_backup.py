@@ -112,3 +112,30 @@ def test_full_backup_without_root_leaves_no_folder(backup):
     task, files, _ = backup(NO_ROOT, path="/api/backup/full")
     assert task.status == "error"
     assert list(backup.store.iterdir()) == []
+
+
+@pytest.mark.parametrize("damaged", [False, True])
+def test_restore_checks_the_images_first(backup, monkeypatch, damaged):
+    flashed = []
+    monkeypatch.setattr(
+        "web.routes.flash._heimdall_flash",
+        lambda _task, args: flashed.append(args) or 0,
+    )
+    backup(ROOTED, partitions=["boot"])
+    folder = next(backup.store.iterdir())
+    if damaged:
+        (folder / "boot.img").write_bytes(b"other")
+
+    with app.test_client() as client:
+        resp = client.post(
+            "/api/backup/restore", json={"backup_name": folder.name}
+        )
+    task = tasks[resp.get_json()["task_id"]]
+    task.thread.join(timeout=20)
+
+    if damaged:
+        assert task.status == "error"
+        assert flashed == []
+    else:
+        assert task.status == "done"
+        assert flashed == [["flash", "--BOOT", str(folder / "boot.img")]]
