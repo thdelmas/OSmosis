@@ -1,13 +1,89 @@
 """Backup, restore, and backup listing routes."""
 
-import hashlib
 import subprocess
+from pathlib import Path
 
 from flask import Blueprint, jsonify, request
 
 from web.core import BACKUP_DIR, Task, start_task
+from web.registry import sha256_file
 
 bp = Blueprint("backup", __name__)
+
+
+def _dump_partition(part: str, dest: Path, timeout: int) -> str:
+    """Copy one partition to `dest`. Returns "" or the reason it failed.
+
+    A failed copy leaves no file: restoring a truncated image can brick the
+    device.
+    """
+    cmd = (
+        f"dd if=$(ls /dev/block/platform/*/by-name/{part} "
+        f"/dev/block/by-name/{part} 2>/dev/null | head -1)"
+    )
+    try:
+        with open(dest, "wb") as f:
+            rc = subprocess.run(
+                ["adb", "shell", "su", "-c", cmd],
+                stdout=f,
+                stderr=subprocess.DEVNULL,
+                timeout=timeout,
+            ).returncode
+        if rc != 0:
+            error = f"copy failed (exit {rc})"
+        elif dest.stat().st_size == 0:
+            error = "nothing was read"
+        else:
+            return ""
+    except subprocess.TimeoutExpired:
+        error = f"timed out after {timeout}s"
+    except OSError as e:
+        error = str(e)
+    dest.unlink(missing_ok=True)
+    return error
+
+
+def _has_root() -> bool:
+    try:
+        result = subprocess.run(
+            ["adb", "shell", "su", "-c", "id"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except subprocess.TimeoutExpired:
+        return False  # the root prompt on the device was not answered
+    return "uid=0" in result.stdout
+
+
+def _write_checksums(backup_path: Path) -> None:
+    images = sorted(backup_path.glob("*.img"))
+    if images:
+        (backup_path / "checksums.sha256").write_text(
+            "".join(f"{sha256_file(f)}  {f.name}\n" for f in images)
+        )
+
+
+def _finish(task: Task, backup_path: Path, failed: list[str]) -> None:
+    """End a backup task with a status that matches what was saved."""
+    try:
+        backup_path.rmdir()  # only succeeds if nothing was saved
+        empty = True
+    except OSError:
+        empty = False
+    if task.cancelled:
+        return  # cancel() already ended the task
+    if empty:
+        task.emit("Backup failed: nothing was saved.", "error")
+    elif failed:
+        task.emit(
+            f"Backup INCOMPLETE, missing: {', '.join(failed)}. "
+            f"The rest is in {backup_path}",
+            "error",
+        )
+    else:
+        task.emit(f"Backup complete: {backup_path}", "success")
+    task.done(not empty and not failed)
 
 
 @bp.route("/api/backup", methods=["POST"])
@@ -32,110 +108,59 @@ def api_backup():
         backup_path.mkdir(parents=True, exist_ok=True)
         task.emit(f"Backup directory: {backup_path}")
 
-        rc = task.run_shell(["adb", "devices"])
-        if rc != 0:
+        failed = []
+        if task.run_shell(["adb", "devices"]) != 0:
             task.emit("ADB not available.", "error")
-            task.done(False)
+            _finish(task, backup_path, failed)
             return
 
-        result = subprocess.run(
-            ["adb", "shell", "su", "-c", "id"],
-            capture_output=True,
-            text=True,
-            timeout=5,
-        )
-        has_root = "uid=0" in result.stdout
-
-        if has_root:
+        if _has_root():
             task.emit("Root access available.", "success")
             for part in partitions:
+                if task.cancelled:
+                    break
                 task.emit(f"Backing up {part}...")
                 dest = backup_path / f"{part}.img"
-                try:
-                    with open(dest, "wb") as f:
-                        proc = subprocess.Popen(
-                            [
-                                "adb",
-                                "shell",
-                                "su",
-                                "-c",
-                                f"dd if=$(ls /dev/block/platform/*/by-name/{part} "
-                                f"/dev/block/by-name/{part} 2>/dev/null | head -1)",
-                            ],
-                            stdout=f,
-                            stderr=subprocess.PIPE,
-                        )
-                        proc.wait(timeout=120)
-                    if dest.stat().st_size > 0:
-                        task.emit(
-                            f"{part} saved ({dest.stat().st_size // 1024}K).",
-                            "success",
-                        )
-                    else:
-                        task.emit(
-                            f"Failed to back up {part} (empty file).", "error"
-                        )
-                        dest.unlink(missing_ok=True)
-                except Exception as e:
-                    task.emit(f"Error backing up {part}: {e}", "error")
+                error = _dump_partition(part, dest, timeout=120)
+                if error:
+                    task.emit(f"Failed to back up {part}: {error}.", "error")
+                    failed.append(part)
+                else:
+                    task.emit(
+                        f"{part} saved ({dest.stat().st_size // 1024}K).",
+                        "success",
+                    )
 
-            if backup_efs:
+            if backup_efs and not task.cancelled:
                 task.emit("Backing up EFS...")
                 dest = backup_path / "efs.img"
-                try:
-                    with open(dest, "wb") as f:
-                        proc = subprocess.Popen(
-                            [
-                                "adb",
-                                "shell",
-                                "su",
-                                "-c",
-                                "dd if=$(ls /dev/block/platform/*/by-name/efs "
-                                "/dev/block/by-name/efs 2>/dev/null | head -1)",
-                            ],
-                            stdout=f,
-                            stderr=subprocess.PIPE,
-                        )
-                        proc.wait(timeout=120)
-                    if dest.stat().st_size > 0:
-                        task.emit(
-                            f"EFS saved ({dest.stat().st_size // 1024}K).",
-                            "success",
-                        )
-                    else:
-                        dest.unlink(missing_ok=True)
-                        task.emit(
-                            "EFS backup failed — trying adb pull /efs ...",
-                            "warn",
-                        )
-                        task.run_shell(
-                            [
-                                "adb",
-                                "pull",
-                                "/efs",
-                                str(backup_path / "efs-folder"),
-                            ]
-                        )
-                except Exception as e:
-                    task.emit(f"Error backing up EFS: {e}", "error")
+                error = _dump_partition("efs", dest, timeout=120)
+                if error:
+                    task.emit(
+                        f"EFS image: {error}. Trying adb pull /efs ...", "warn"
+                    )
+                    folder = str(backup_path / "efs-folder")
+                    if task.run_shell(["adb", "pull", "/efs", folder]) != 0:
+                        failed.append("efs")
+                else:
+                    task.emit(
+                        f"EFS saved ({dest.stat().st_size // 1024}K).",
+                        "success",
+                    )
+            _write_checksums(backup_path)
         else:
             task.emit("No root access. Pulling /sdcard/ instead.", "warn")
-            task.run_shell(
-                ["adb", "pull", "/sdcard/", str(backup_path / "sdcard")]
-            )
+            folder = str(backup_path / "sdcard")
+            if task.run_shell(["adb", "pull", "/sdcard/", folder]) != 0:
+                failed.append("sdcard")
+            else:
+                task.emit(
+                    "Only /sdcard was copied. Without the partitions, this "
+                    "backup cannot restore the system.",
+                    "warn",
+                )
 
-        checksums = []
-        for f in backup_path.glob("*.img"):
-            h = hashlib.sha256(f.read_bytes()).hexdigest()
-            checksums.append(f"{h}  {f.name}")
-        if checksums:
-            (backup_path / "checksums.sha256").write_text(
-                "\n".join(checksums) + "\n"
-            )
-            task.emit("Checksums saved.", "success")
-
-        task.emit(f"Backup complete: {backup_path}", "success")
-        task.done(True)
+        _finish(task, backup_path, failed)
 
     task_id = start_task(_run)
     return jsonify({"task_id": task_id})
@@ -155,24 +180,15 @@ def api_backup_full():
         backup_path.mkdir(parents=True, exist_ok=True)
         task.emit(f"Full backup directory: {backup_path}")
 
-        rc = task.run_shell(["adb", "devices"])
-        if rc != 0:
+        if task.run_shell(["adb", "devices"]) != 0:
             task.emit("ADB not available.", "error")
-            task.done(False)
+            _finish(task, backup_path, [])
             return
 
-        result = subprocess.run(
-            ["adb", "shell", "su", "-c", "id"],
-            capture_output=True,
-            text=True,
-            timeout=5,
-        )
-        has_root = "uid=0" in result.stdout
-
-        if not has_root:
+        if not _has_root():
             task.emit("Root access required for full NAND backup.", "error")
             task.emit("Boot into TWRP recovery for root ADB access.", "warn")
-            task.done(False)
+            _finish(task, backup_path, [])
             return
 
         task.emit("Root access confirmed.", "success")
@@ -197,7 +213,7 @@ def api_backup_full():
 
         if not partitions:
             task.emit("Could not discover partitions.", "error")
-            task.done(False)
+            _finish(task, backup_path, [])
             return
 
         task.emit(
@@ -215,88 +231,41 @@ def api_backup_full():
 
         task.emit(f"Backing up {len(target_parts)} core/large partitions...")
 
-        backed_up = 0
+        failed = []
         for part in target_parts:
+            if task.cancelled:
+                break
             task.emit(f"Backing up {part}...")
             dest = backup_path / f"{part}.img"
-            try:
-                with open(dest, "wb") as f:
-                    proc = subprocess.Popen(
-                        [
-                            "adb",
-                            "shell",
-                            "su",
-                            "-c",
-                            f"dd if=$(ls /dev/block/platform/*/by-name/{part} "
-                            f"/dev/block/by-name/{part} 2>/dev/null | head -1)",
-                        ],
-                        stdout=f,
-                        stderr=subprocess.PIPE,
-                    )
-                    proc.wait(timeout=600)
-                if dest.stat().st_size > 0:
-                    size_mb = dest.stat().st_size / (1024 * 1024)
-                    task.emit(f"  {part}: {size_mb:.1f} MB", "success")
-                    backed_up += 1
-                else:
-                    dest.unlink(missing_ok=True)
-                    task.emit(f"  {part}: empty (skipped)", "warn")
-            except subprocess.TimeoutExpired:
-                task.emit(f"  {part}: timed out", "warn")
-                dest.unlink(missing_ok=True)
-            except Exception as e:
-                task.emit(f"  {part}: error - {e}", "error")
+            error = _dump_partition(part, dest, timeout=600)
+            if error:
+                task.emit(f"  {part}: {error}", "error")
+                failed.append(part)
+            else:
+                size_mb = dest.stat().st_size / (1024 * 1024)
+                task.emit(f"  {part}: {size_mb:.1f} MB", "success")
 
-        # Back up small unknown partitions
+        # Small unknown partitions are a bonus: skipping one is not a failure
         for part in other_parts:
+            if task.cancelled:
+                break
             dest = backup_path / f"{part}.img"
-            try:
-                with open(dest, "wb") as f:
-                    proc = subprocess.Popen(
-                        [
-                            "adb",
-                            "shell",
-                            "su",
-                            "-c",
-                            f"dd if=$(ls /dev/block/platform/*/by-name/{part} "
-                            f"/dev/block/by-name/{part} 2>/dev/null | head -1)",
-                        ],
-                        stdout=f,
-                        stderr=subprocess.PIPE,
-                    )
-                    proc.wait(timeout=60)
-                if (
-                    dest.stat().st_size > 0
-                    and dest.stat().st_size < 100 * 1024 * 1024
-                ):
-                    size_mb = dest.stat().st_size / (1024 * 1024)
-                    task.emit(f"  {part}: {size_mb:.1f} MB", "success")
-                    backed_up += 1
-                else:
-                    dest.unlink(missing_ok=True)
-            except Exception:
-                dest.unlink(missing_ok=True)
+            error = _dump_partition(part, dest, timeout=60)
+            if not error and dest.stat().st_size >= 100 * 1024 * 1024:
+                dest.unlink()
+                error = "larger than 100 MB"
+            if error:
+                task.emit(f"  {part}: skipped, {error}", "warn")
+            else:
+                size_mb = dest.stat().st_size / (1024 * 1024)
+                task.emit(f"  {part}: {size_mb:.1f} MB", "success")
 
-        # Generate checksums
-        checksums = []
-        for f in sorted(backup_path.glob("*.img")):
-            h = hashlib.sha256(f.read_bytes()).hexdigest()
-            checksums.append(f"{h}  {f.name}")
-        if checksums:
-            (backup_path / "checksums.sha256").write_text(
-                "\n".join(checksums) + "\n"
+        _write_checksums(backup_path)
+        if any(backup_path.iterdir()):
+            (backup_path / "partitions.txt").write_text(
+                "\n".join(partitions) + "\n"
             )
-
-        # Save partition list
-        (backup_path / "partitions.txt").write_text(
-            "\n".join(partitions) + "\n"
-        )
-
-        task.emit(
-            f"Full backup complete: {backed_up} partitions saved to {backup_path}",
-            "success",
-        )
-        task.done(True)
+        _finish(task, backup_path, failed)
 
     task_id = start_task(_run)
     return jsonify({"task_id": task_id})

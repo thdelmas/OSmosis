@@ -15,6 +15,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   live stream the web UI reads.
 
 ### Fixed
+- A backup now ends as failed when nothing, or not everything, was saved. A
+  partition copy that is cut short is deleted instead of kept as if it were
+  good, and a backup that saved nothing leaves no folder behind.
+- A task that crashes ends as failed instead of looking like it is running
+  forever.
 - The pre-flight "backup available" check passed on empty backup folders. It
   now needs a backup that holds a partition image.
 - The test suite could change a phone plugged into the computer. It now runs

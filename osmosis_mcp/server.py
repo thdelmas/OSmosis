@@ -184,8 +184,8 @@ def backup_partitions(
     """Back up partitions (default: boot and recovery) to this computer.
     `include_efs` adds the IMEI/radio partition on Samsung. Without root the
     app copies the device's whole /sdcard instead, personal files included:
-    tell the user first. Returns a task_id; read its log, since it ends as
-    'done' even if a partition failed."""
+    tell the user first. Returns a task_id, which ends as 'error' if anything
+    asked for is missing."""
     names = ["boot", "recovery"] if partitions is None else partitions
     for name in names:
         _name(name, "partition")

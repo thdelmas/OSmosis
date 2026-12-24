@@ -172,3 +172,15 @@ def test_parse_microcontrollers_cfg_entry_fields():
         b = boards[0]
         assert "id" in b
         assert "label" in b
+
+
+def test_crashed_task_ends_as_error():
+    from web.core import tasks
+
+    def worker(task):
+        raise RuntimeError("boom")
+
+    task = tasks[start_task(worker)]
+    task.thread.join(timeout=2)
+    assert task.status == "error"
+    assert "boom" in task.log[0]["msg"]

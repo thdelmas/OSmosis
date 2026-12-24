@@ -1,6 +1,7 @@
 """Shared helpers, config, and the Task class used across all route modules."""
 
 import json
+import logging
 import os
 import queue
 import shutil
@@ -9,6 +10,8 @@ import threading
 import time
 import uuid
 from pathlib import Path
+
+log = logging.getLogger("osmosis.tasks")
 
 SCRIPT_DIR = Path(__file__).resolve().parent.parent
 CONFIG_FILE = SCRIPT_DIR / "devices.cfg"
@@ -96,9 +99,9 @@ def _device_profile_to_legacy(p) -> dict:
 
 def parse_devices_cfg() -> list[dict]:
     """Return device presets. Order of precedence:
-        1. profiles/*.yaml  (one-file-per-device, declarative — preferred)
-        2. devices.yaml     (legacy single-file YAML)
-        3. devices.cfg      (legacy pipe-delimited)
+    1. profiles/*.yaml  (one-file-per-device, declarative — preferred)
+    2. devices.yaml     (legacy single-file YAML)
+    3. devices.cfg      (legacy pipe-delimited)
     """
     devices = _load_yaml(DEVICES_YAML)
     if not devices and CONFIG_FILE.exists():
@@ -321,8 +324,7 @@ class Task:
                 return rc
             delay = base_delay * (2 ** (attempt - 1))
             self.emit(
-                f"Waiting {int(delay)}s before retry. "
-                f"Click Abort to give up.",
+                f"Waiting {int(delay)}s before retry. Click Abort to give up.",
                 "info",
             )
             slept = 0.0
@@ -385,6 +387,17 @@ def start_task(fn, *args) -> str:
     task_id = str(uuid.uuid4())[:8]
     task = Task(task_id)
     tasks[task_id] = task
-    task.thread = threading.Thread(target=fn, args=(task, *args), daemon=True)
+
+    def run():
+        # A crash must end the task, or it looks like it is running forever.
+        try:
+            fn(task, *args)
+        except Exception as e:
+            log.exception("Task %s crashed", task_id)
+            if task.status == "running":
+                task.emit(f"Unexpected error: {e}", "error")
+                task.done(False)
+
+    task.thread = threading.Thread(target=run, daemon=True)
     task.thread.start()
     return task_id
