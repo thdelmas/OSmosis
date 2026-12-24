@@ -64,6 +64,7 @@ def test_preflight_phone_all_pass(mock_backup_dir, mock_run, tmp_path):
     backup_dir = tmp_path / "backups"
     backup_dir.mkdir()
     (backup_dir / "backup-20240101").mkdir()
+    (backup_dir / "backup-20240101" / "boot.img").write_bytes(b"img")
     mock_backup_dir.exists.return_value = True
     mock_backup_dir.iterdir.return_value = list(backup_dir.iterdir())
 
@@ -270,3 +271,17 @@ def test_preflight_result_structure(mock_backup_dir, mock_run):
             assert "passed" in check
             assert "detail" in check
             assert "required" in check
+
+
+def test_only_backups_with_partition_images_count(tmp_path):
+    from web.safety import _latest_backup
+
+    with patch("web.safety.BACKUP_DIR", tmp_path / "backups") as backups:
+        assert _latest_backup() is None
+        (backups / "20240101" / "sdcard").mkdir(parents=True)
+        (backups / "20240102").mkdir()
+        (backups / "20240102" / "boot.img").touch()
+        assert _latest_backup() is None
+        (backups / "20230101").mkdir()
+        (backups / "20230101" / "boot.img").write_bytes(b"img")
+        assert _latest_backup().name == "20230101"

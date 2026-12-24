@@ -60,7 +60,8 @@ def test_config_channel_get(client):
 # ---------------------------------------------------------------------------
 
 
-def test_config_channel_subscribe_invalid_cid(client):
+@patch("web.routes.ipfs_config.ipfs_available", return_value=True)
+def test_config_channel_subscribe_invalid_cid(mock_ipfs, client):
     resp = client.post(
         "/api/ipfs/config-channel", json={"channel_cid": "invalid"}
     )

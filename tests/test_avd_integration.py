@@ -5,10 +5,10 @@ mocking.  They validate the same OSmosis routes that unit tests cover with
 FakeDevice, but against genuine Android output.
 
 Run:
-    pytest tests/test_avd_integration.py -v --timeout=180
+    pytest tests/test_avd_integration.py --avd -v
 
-Skip in CI without an emulator:
-    pytest -m "not avd"
+Without --avd they are skipped. Unplug real phones first: these tests use the
+real adb.
 
 Prerequisites:
     - AVD "osmosis_test" created (see tests/avd_helper.py docstring)

@@ -4,6 +4,15 @@ All notable, user-visible changes to OSmosis. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- The pre-flight "backup available" check passed on empty backup folders. It
+  now needs a backup that holds a partition image.
+- The test suite could change a phone plugged into the computer. It now runs
+  with fake device tools and a temporary home directory. The emulator tests
+  need `pytest --avd`.
+
 ## [0.2.0] — 2026-05-09
 
 The "Usability & Accessibility" release. Phase 10 of the roadmap closes

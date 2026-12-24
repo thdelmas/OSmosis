@@ -6,6 +6,22 @@ from pathlib import Path
 from web.core import BACKUP_DIR
 
 
+def _latest_backup() -> Path | None:
+    """Newest backup that holds at least one partition image.
+
+    A failed backup leaves an empty folder, and one made without root only
+    holds /sdcard. Neither can restore a device.
+    """
+    if not BACKUP_DIR.exists():
+        return None
+    usable = [
+        d
+        for d in BACKUP_DIR.iterdir()
+        if any(img.stat().st_size > 0 for img in d.glob("*.img"))
+    ]
+    return max(usable, key=lambda d: d.stat().st_mtime, default=None)
+
+
 def preflight_check_phone(fw_path: str = "", recovery_img: str = "") -> dict:
     """Run pre-flash checklist for phone/tablet operations.
 
@@ -88,18 +104,15 @@ def preflight_check_phone(fw_path: str = "", recovery_img: str = "") -> dict:
         )
 
     # 3. Backup exists
-    has_backup = False
-    if BACKUP_DIR.exists():
-        backups = sorted(BACKUP_DIR.iterdir(), reverse=True)
-        has_backup = len(backups) > 0
+    backup = _latest_backup()
     checks.append(
         {
             "id": "backup_exists",
             "label": "Backup available for rollback",
-            "passed": has_backup,
-            "detail": f"Latest backup: {backups[0].name}"
-            if has_backup
-            else "No backups found. Consider backing up first.",
+            "passed": backup is not None,
+            "detail": f"Latest backup: {backup.name}"
+            if backup
+            else "No partition backup found. Consider backing up first.",
             "required": False,
         }
     )
@@ -364,18 +377,15 @@ def preflight_check_pixel(fw_path: str = "") -> dict:
         )
 
     # 4. Backup exists
-    has_backup = False
-    if BACKUP_DIR.exists():
-        backups = sorted(BACKUP_DIR.iterdir(), reverse=True)
-        has_backup = len(backups) > 0
+    backup = _latest_backup()
     checks.append(
         {
             "id": "backup_exists",
             "label": "Backup available for rollback",
-            "passed": has_backup,
-            "detail": f"Latest backup: {backups[0].name}"
-            if has_backup
-            else "No backups found. Consider backing up first.",
+            "passed": backup is not None,
+            "detail": f"Latest backup: {backup.name}"
+            if backup
+            else "No partition backup found. Consider backing up first.",
             "required": False,
         }
     )
