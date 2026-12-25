@@ -40,7 +40,7 @@ OSmosis uses the following support levels across all device categories:
 
 | Level | Meaning |
 |-------|---------|
-| **Supported** | Full flashing workflow available in the wizard. Tested by the community. |
+| **Supported** | Flashing workflow available in OSmosis. Not necessarily tested on every model. |
 | **Verified** | Supported and verified on real hardware by the OSmosis team. |
 | **Experimental** | Flashing works but has limited testing. May require manual steps. |
 | **Planned** | Device is recognized by OSmosis but firmware/flashing support is not yet implemented. |

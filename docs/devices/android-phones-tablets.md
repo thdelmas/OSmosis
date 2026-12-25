@@ -50,7 +50,7 @@ The original Galaxy Tab S family uses Samsung's Exynos 5420 SoC. These tablets a
 
 | Device | Model | Codename | Flash Method | Support |
 |--------|-------|----------|-------------|---------|
-| Galaxy Tab S 10.5 LTE | SM-T805 | `chagalllte` | Odin/Heimdall + TWRP | Supported |
+| Galaxy Tab S 10.5 LTE | SM-T805 | `chagalllte` | Odin/Heimdall + TWRP | Verified (/e/OS) |
 | Galaxy Tab S 10.5 WiFi | SM-T800 | `chagallwifi` | Odin/Heimdall + TWRP | Supported |
 | Galaxy Tab S 8.4 LTE | SM-T705 | `klimtlte` | Odin/Heimdall + TWRP | Supported |
 | Galaxy Tab S 8.4 WiFi | SM-T700 | `klimtwifi` | Odin/Heimdall + TWRP | Supported |

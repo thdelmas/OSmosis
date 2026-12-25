@@ -266,7 +266,7 @@ Osmosis's scope is **any hardware that runs a software or OS**. Here's the lands
 
 ### Legend
 
-- **Supported** — works today in Osmosis
+- **Supported** — flashing workflow available in OSmosis; not necessarily tested on every model
 - **Verified** — supported and verified on real hardware by the OSmosis team
 - **Planned** — on the roadmap, flash method is well-documented
 - **Research** — feasible but requires reverse engineering or device-specific tooling

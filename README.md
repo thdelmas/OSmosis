@@ -38,6 +38,15 @@ OSmosis supports **phones, tablets, SBCs, scooters, routers, microcontrollers**,
 | Electric scooters (Ninebot, Xiaomi) | Custom firmware via BLE/ST-Link | **Supported** |
 | Routers | OpenWrt, DD-WRT | **Supported** |
 
+**Supported** means OSmosis has a flashing workflow for that family. It does not mean every model has been tested. Installs verified on real hardware so far:
+
+| Device | Installed |
+|--------|-----------|
+| Samsung Galaxy Tab S 10.5 LTE (SM-T805) | /e/OS |
+| Samsung Galaxy Note II (GT-N7100) | Replicant 6.0 |
+
+If you flash another device, [open an issue](https://github.com/thdelmas/OSmosis/issues) with the model, the OS and the result, whether it worked or not.
+
 See the **[full device catalog](docs/devices/SUPPORTED.md)** for 200+ device types including laptops, game consoles, e-readers, cameras, lab equipment, and more.
 
 ## Looking for LETHE?
