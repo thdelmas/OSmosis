@@ -6,6 +6,8 @@
 
 **Install any OS on any device.** CLI and web UI.
 
+OSmosis is an open-source firmware flasher. It installs LineageOS, /e/OS, GrapheneOS and other custom ROMs on Android phones and tablets (Samsung through Heimdall, Pixel, Xiaomi and others through fastboot and adb), and also covers Raspberry Pi and other boards, routers and electric scooters. AI agents can drive it through a local [MCP server](#ai-agents-mcp).
+
 OSmosis gives you real ownership of your hardware. Your device, your choice of operating system. Whether you're installing a privacy OS on a phone, reviving an old tablet, or escaping a locked-down ecosystem — OSmosis handles the flashing, you make the choices.
 
 ## Quick start
@@ -28,9 +30,9 @@ OSmosis supports **phones, tablets, SBCs, scooters, routers, microcontrollers**,
 
 | Device | What you can install | Status |
 |--------|---------------------|--------|
-| Samsung Galaxy | LineageOS, /e/OS, LETHE, CalyxOS | **Supported** |
-| Google Pixel | GrapheneOS, CalyxOS, LineageOS, LETHE | **Supported** |
-| OnePlus / Xiaomi / Fairphone / Motorola / Sony / Nothing | LineageOS, /e/OS, LETHE | **Supported** |
+| Samsung Galaxy | LineageOS, /e/OS, CalyxOS, LETHE (Note II only, research release) | **Supported** |
+| Google Pixel | GrapheneOS, CalyxOS, LineageOS | **Supported** |
+| OnePlus / Xiaomi / Fairphone / Motorola / Sony / Nothing | LineageOS, /e/OS | **Supported** |
 | PinePhone / Librem 5 | PostmarketOS, Mobian, UBports | **Supported** |
 | Raspberry Pi & SBCs | Ubuntu, DietPi, Home Assistant | **Supported** |
 | Electric scooters (Ninebot, Xiaomi) | Custom firmware via BLE/ST-Link | **Supported** |
@@ -40,18 +42,9 @@ See the **[full device catalog](docs/devices/SUPPORTED.md)** for 200+ device typ
 
 ## Looking for LETHE?
 
-**[LETHE](lethe/)** is a privacy-first OS that runs on your existing phone — no new hardware needed. It bundles financial protection ([PreuJust](lethe/)), health data guardianship ([Bios](lethe/)), and an on-device AI companion, all designed to give you back control of your digital life.
+**[LETHE](https://github.com/thdelmas/lethe)** is a privacy-focused Android overlay built on LineageOS, from the same author.
 
-**Install LETHE with OSmosis:**
-
-```bash
-# 1. Set up OSmosis (quick start above), then:
-make serve
-# 2. Plug in your phone via USB
-# 3. Select "LETHE" from the OS list when prompted
-```
-
-LETHE works on Samsung Galaxy, Google Pixel, OnePlus, Xiaomi, Fairphone, Motorola, Sony, and Nothing phones. See the [LETHE documentation](lethe/) for details.
+LETHE v1.0 is a research release, and most of its privacy features do not work yet: do not rely on it for protection. The published build is for the Samsung Galaxy Note II (t0lte). See the [LETHE README](https://github.com/thdelmas/lethe#readme) for what works today.
 
 [![Discord](https://img.shields.io/badge/Discord-LETHE%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/s6gJBsHqgf)
 
@@ -142,7 +135,6 @@ sudo apt install -y stlink-tools
 | `osmosis_mcp/` | Local MCP server for AI agents |
 | `frontend/` | Vue 3 frontend |
 | `profiles/` | Device profiles (YAML) |
-| `lethe/` | LETHE privacy OS overlay |
 | `docs/` | Device docs, guides, research |
 
 ## Support the project
