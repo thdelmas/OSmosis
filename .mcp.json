@@ -1,12 +1,11 @@
 {
   "mcpServers": {
-    "blender": {
-      "command": "${HOME}/.blender-mcp-venv/bin/python",
-      "args": ["-m", "blender_mcp.server"]
-    },
     "osmosis": {
       "command": "${CLAUDE_PROJECT_DIR:-.}/.venv/bin/python",
-      "args": ["-m", "osmosis_mcp"],
+      "args": [
+        "-m",
+        "osmosis_mcp"
+      ],
       "env": {
         "PYTHONPATH": "${CLAUDE_PROJECT_DIR:-.}"
       }

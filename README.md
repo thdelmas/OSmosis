@@ -82,7 +82,7 @@ The web UI detects your device, shows compatible OS options, and guides you thro
 
 ### AI agents (MCP)
 
-OSmosis can be driven by an AI agent through a local [MCP](https://modelcontextprotocol.io) server. It needs Python 3.11+.
+OSmosis can be driven by an AI agent through a local [MCP](https://modelcontextprotocol.io) server. It needs Python 3.11+. Agents should read [AGENTS.md](AGENTS.md) first.
 
 ```bash
 make mcp                      # once: installs the server

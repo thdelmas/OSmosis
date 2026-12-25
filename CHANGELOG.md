@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-25
+
+AI agents can now drive OSmosis, with a person approving every flash. Backups
+no longer report success when something is missing, and the project has a
+license.
+
 ### Added
 - **License**: OSmosis is now under AGPL-3.0-only. Third-party parts are listed in
   [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
@@ -15,6 +21,23 @@ adheres to [Semantic Versioning](https://semver.org/).
   task, needs the user's approval in the MCP client.
 - `GET /api/task/<id>` returns a task's status and log without consuming the
   live stream the web UI reads.
+- **[AGENTS.md](AGENTS.md)**: setup, safety rules and the flashing order for AI
+  agents.
+- **Device profiles in YAML**: adding a file in `profiles/` registers a device,
+  with no code change. The scooter, e-bike, T2 and Medicat lists were converted,
+  and profiles are checked against a schema.
+- **Custom workflows**: `POST /api/workflows` accepts a list of `stages` to run
+  in the order given.
+- **Playbooks**: run Ansible playbooks on a device after flashing, from a new
+  page. Five are included: network, locale, packages, SSH keys and hardening.
+- **Device inventory** also finds Bluetooth LE and SSDP network devices.
+
+### Changed
+- A workflow skips the flash when the device already runs the target version.
+- "Supported" now means that a flashing workflow exists, not that every model was
+  tested. The README lists the installs verified on real hardware.
+- The README no longer presents LETHE as ready-to-use protection. The published
+  LETHE build is a research release for the Galaxy Note II.
 
 ### Fixed
 - A backup now ends as failed when nothing, or not everything, was saved. A
